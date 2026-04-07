@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RED DEAD ARENA - ULTIMATE EDITION</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rye&family=Cinzel:wght@700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        :root {
+            --blood: #8a0303; --law: #1e3ac4; --gold: #d4a574;
+            --dark: #050202; --zombie: #39ff14; --human: #ff8c00;
+        }
+
+        body {
+            background: var(--dark); color: #fff; font-family: 'Cinzel', serif;
+            min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+
+        .tela { display: none; width: 100%; max-width: 900px; padding: 20px; text-align: center; }
+        .tela.ativa { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .titulo { font-family: 'Rye'; font-size: 4.5em; color: var(--blood); text-shadow: 3px 3px #000; margin-bottom: 20px; }
+        
+        .btn {
+            background: #000; border: 2px solid var(--blood); color: var(--gold);
+            padding: 18px 40px; font-family: 'Rye'; cursor: pointer; margin: 10px;
+            font-size: 1.2em; transition: 0.2s;
+        }
+        .btn:hover { background: var(--blood); color: #fff; transform: scale(1.05); }
+
+        /* PLACAR E ARENA */
+        .placar { display: flex; justify-content: center; gap: 60px; font-family: 'Rye'; font-size: 3em; margin-bottom: 30px; }
+        .arena-duelo { display: flex; justify-content: center; align-items: center; gap: 40px; height: 250px; }
+        
+        .carta-slot {
+            width: 160px; height: 230px; border: 4px solid #222; background: #111;
+            border-radius: 15px; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; font-size: 1.3em; position: relative; transition: 0.5s;
+        }
+
+        .vitoria-banner { font-size: 2.5em; font-family: 'Rye'; margin: 20px 0; height: 60px; color: var(--gold); }
+
+        /* CARTAS NO DECK */
+        .deck { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin-top: 30px; }
+        .carta-item {
+            width: 120px; height: 170px; border: 2px solid var(--blood); background: #1a0000;
+            cursor: pointer; font-family: 'Rye'; display: flex; align-items: center; justify-content: center;
+            text-align: center; padding: 10px; font-size: 1em; transition: 0.2s;
+        }
+        .carta-item:hover { transform: translateY(-15px); border-color: #fff; }
+
+        /* CORES ESPECÍFICAS */
+        .red { color: var(--blood); border-color: var(--blood); }
+        .blue { color: var(--law); border-color: var(--law); }
+        .zombie-mode { color: var(--zombie) !important; border-color: var(--zombie) !important; }
+        .human-mode { color: var(--human) !important; border-color: var(--human) !important; }
+
+        .overlay-final {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); display: none; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 2000;
+        }
+    </style>
+</head>
+<body onclick="playMusic()">
+
+    <div id="t-login" class="tela ativa">
+        <h1 class="titulo">RED DEAD</h1>
+        <p style="color:var(--gold); margin-bottom:15px">SENHA REQUERIDA</p>
+        <input type="password" id="pass" style="background:none; border:none; border-bottom:3px solid var(--blood); color:var(--blood); font-size:3em; text-align:center; outline:none; width:180px;" maxlength="3">
+        <br><br><button class="btn" onclick="login()">AUTORIZAR</button>
+    </div>
+
+    <div id="t-menu" class="tela">
+        <h1 class="titulo">MENU</h1>
+        <button class="btn" onclick="abrirModo('faroeste')">♦️ ARENA FAROESTE 🔷</button><br>
+        <button class="btn" onclick="abrirModo('zumbi')" style="border-color:var(--zombie); color:var(--zombie)">🧟 APOCALIPSE ZUMBI 🧟‍♀️</button><br>
+        <button class="btn" style="border-color:var(--gold); font-size:0.8em" onclick="mudar('t-regras')">COMO JOGAR</button>
+    </div>
+
+    <div id="t-regras" class="tela">
+        <h1 class="titulo" style="font-size:2em">TUTORIAL</h1>
+        <div style="text-align:left; color:var(--gold); background:rgba(255,255,255,0.05); padding:30px; line-height:1.6">
+            <p>♦️ <b>FAROESTE:</b> Outlaws vs Lawmen. Rivalidades históricas decidem o vencedor.</p>
+            <p>🧟 <b>ZUMBI:</b> O morto-vivo só vence se for a versão infectada do humano na mesa.</p>
+            <p>🏆 <b>PLACAR:</b> O primeiro a chegar em 8 pontos vence a partida.</p>
+        </div>
+        <button class="btn" onclick="mudar('t-menu')">VOLTAR</button>
+    </div>
+
+    <div id="t-tipo" class="tela">
+        <h1 class="titulo" id="tit-selecao">MODO</h1>
+        <button class="btn" onclick="iniciar('manual')">🎯 MANUAL (2 PLAYERS)</button><br>
+        <button class="btn" onclick="iniciar('aleatorio')">🎲 ALEATÓRIO (Sorte Pura)</button><br>
+        <button class="btn" onclick="mudar('t-menu')" style="border:none">CANCELAR</button>
+    </div>
+
+    <div id="t-jogo" class="tela">
+        <div class="placar">
+            <div id="p1-info"><span id="p1-name">P1</span>: <span id="pts1">0</span></div>
+            <div id="p2-info"><span id="p2-name">P2</span>: <span id="pts2">0</span></div>
+        </div>
+
+        <div id="banner-res" class="vitoria-banner">BOA SORTE!</div>
+
+        <div class="arena-duelo">
+            <div class="carta-slot" id="slot1">?</div>
+            <div style="font-family:'Rye'; font-size:2em; color:var(--gold)">VS</div>
+            <div class="carta-slot" id="slot2">?</div>
+        </div>
+
+        <p id="msg-status" style="color:var(--gold); margin: 20px 0;">ESCOLHA UMA CARTA</p>
+        
+        <div class="deck" id="box-cartas"></div>
+        
+        <button id="btn-next-aleatorio" class="btn" style="display:none" onclick="roundAleatorio()">PRÓXIMO DUELO 🎲</button>
+        <br>
+        <button class="btn" onclick="mudar('t-menu')" style="font-size:0.7em; border-color:#444">SAIR</button>
+    </div>
+
+    <div class="overlay-final" id="over-fim">
+        <h1 class="titulo" id="vencedor-final">FIM DE JOGO</h1>
+        <button class="btn" onclick="mudar('t-menu')">VOLTAR AO MENU</button>
+    </div>
+
+    <script>
+        const bgm = new Audio('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3'); bgm.loop = true;
+        const sfxTiro = new Audio('https://actions.google.com/sounds/v1/foley/revolver_shot.ogg');
+        const sfxClick = new Audio('https://actions.google.com/sounds/v1/foley/gun_cocking.ogg');
+
+        let modoAtual = ''; // 'faroeste' ou 'zumbi'
+        let entrada = ''; // 'manual' ou 'aleatorio'
+        let placar = [0, 0];
+        let turno = 1;
+        let c1 = ''; let c2 = '';
+
+        const herois = ['ARTHUR', 'JOHN', 'DUTCH', 'SADIE'];
+        const viloes = ['JAVIER', 'EDGAR', 'HOSEA', 'MICAH'];
+
+        function playMusic() { bgm.play().catch(()=>{}); }
+        function click() { let s = sfxClick.cloneNode(); s.play(); }
+
+        function login() {
+            click();
+            if(document.getElementById('pass').value === '123') mudar('t-menu');
+        }
+
+        function mudar(id) {
+            click();
+            document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativa'));
+            document.getElementById(id).classList.add('ativa');
+            document.getElementById('over-fim').style.display = 'none';
+        }
+
+        function abrirModo(m) {
+            modoAtual = m;
+            document.getElementById('tit-selecao').innerText = m === 'zumbi' ? 'APOCALIPSE' : 'FAROESTE';
+            document.getElementById('tit-selecao').className = m === 'zumbi' ? 'titulo zombie-mode' : 'titulo';
+            mudar('t-tipo');
+        }
+
+        function iniciar(tipo) {
+            click(); bgm.pause();
+            entrada = tipo; placar = [0, 0];
+            document.getElementById('pts1').innerText = 0;
+            document.getElementById('pts2').innerText = 0;
+            document.getElementById('banner-res').innerText = "VAMOS COMEÇAR!";
+            
+            if(modoAtual === 'zumbi') {
+                document.getElementById('p1-name').innerText = 'ZUMBI 🧟';
+                document.getElementById('p2-name').innerText = 'HUMANO 🤠';
+                document.getElementById('p1-info').className = 'zombie-mode';
+                document.getElementById('p2-info').className = 'human-mode';
+            } else {
+                document.getElementById('p1-name').innerText = 'OUTLAW ♦️';
+                document.getElementById('p2-name').innerText = 'LAWMAN 🔷';
+                document.getElementById('p1-info').className = 'red';
+                document.getElementById('p2-info').className = 'blue';
+            }
+
+            mudar('t-jogo');
+            if(tipo === 'aleatorio') {
+                document.getElementById('box-cartas').style.display = 'none';
+                document.getElementById('btn-next-aleatorio').style.display = 'inline-block';
+                roundAleatorio();
+            } else {
+                document.getElementById('box-cartas').style.display = 'flex';
+                document.getElementById('btn-next-aleatorio').style.display = 'none';
+                prepararTurnoManual();
+            }
+        }
+
+        function prepararTurnoManual() {
+            turno = 1; c1 = ''; c2 = '';
+            document.getElementById('slot1').innerText = '?';
+            document.getElementById('slot1').className = 'carta-slot';
+            document.getElementById('slot2').innerText = '?';
+            document.getElementById('slot2').className = 'carta-slot';
+            document.getElementById('msg-status').innerText = "JOGADOR 1: ESCOLHA";
+            renderDeck();
+        }
+
+        function renderDeck() {
+            const box = document.getElementById('box-cartas');
+            box.innerHTML = '';
+            let cartas = [];
+
+            if(modoAtual === 'zumbi') {
+                cartas = turno === 1 ? herois.map(n => n + " ZUMBI") : herois;
+            } else {
+                cartas = turno === 1 ? herois : viloes;
+            }
+
+            cartas.sort(() => Math.random() - 0.5).forEach(nome => {
+                const div = document.createElement('div');
+                div.className = 'carta-item';
+                if(modoAtual === 'zumbi') div.className += (turno === 1 ? ' zombie-mode' : ' human-mode');
+                else div.className += (turno === 1 ? ' red' : ' blue');
+                
+                div.innerText = nome;
+                div.onclick = () => selecionar(nome);
+                box.appendChild(div);
+            });
+        }
+
+        function selecionar(nome) {
+            click();
+            if(turno === 1) {
+                c1 = nome;
+                document.getElementById('slot1').innerText = 'OK';
+                turno = 2;
+                document.getElementById('msg-status').innerText = "JOGADOR 2: ESCOLHA";
+                renderDeck();
+            } else {
+                c2 = nome;
+                processarDuelo();
+            }
+        }
+
+        function roundAleatorio() {
+            if(modoAtual === 'zumbi') {
+                c1 = herois[Math.floor(Math.random()*4)] + " ZUMBI";
+                c2 = herois[Math.floor(Math.random()*4)];
+            } else {
+                c1 = herois[Math.floor(Math.random()*4)];
+                c2 = viloes[Math.floor(Math.random()*4)];
+            }
+            processarDuelo();
+        }
+
+        function processarDuelo() {
+            sfxTiro.play();
+            let winner = 0; // 0: empate, 1: p1, 2: p2
+            let emoji = '⚖️';
+            let txt = 'EMPATE';
+
+            if(modoAtual === 'zumbi') {
+                if(c1.split(' ')[0] === c2) { 
+                    winner = 1; txt = 'INFECTADO!'; emoji = '🧟‍♂️';
+                } else {
+                    txt = 'RESISTIU!'; emoji = '🛡️';
+                }
+            } else {
+                // Lógica de Duelo Clássica
+                const winMap = {'ARTHUR':'JAVIER', 'JOHN':'EDGAR', 'DUTCH':'HOSEA', 'SADIE':'MICAH'};
+                if(winMap[c1] === c2) { 
+                    winner = 1; txt = 'VITÓRIA FORA DA LEI'; emoji = '♦️';
+                } else if(winMap[c2] === c1) {
+                    winner = 2; txt = 'VITÓRIA DA LEI'; emoji = '🔷';
+                }
+            }
+
+            // Mostrar cartas
+            const s1 = document.getElementById('slot1');
+            const s2 = document.getElementById('slot2');
+            s1.innerText = c1;
+            s2.innerText = c2;
+            s1.className = 'carta-slot ' + (modoAtual === 'zumbi' ? 'zombie-mode' : 'red');
+            s2.className = 'carta-slot ' + (modoAtual === 'zumbi' ? 'human-mode' : 'blue');
+
+            // Atualizar Placar
+            if(winner === 1) placar[0]++;
+            if(winner === 2) placar[1]++;
+            document.getElementById('pts1').innerText = placar[0];
+            document.getElementById('pts2').innerText = placar[1];
+
+            // Banner
+            document.getElementById('banner-res').innerText = `${emoji} ${txt} ${emoji}`;
+
+            if(placar[0] >= 8 || placar[1] >= 8) {
+                setTimeout(() => {
+                    document.getElementById('vencedor-final').innerText = (placar[0] >= 8 ? "JOGADOR 1" : "JOGADOR 2") + " VENCEU O OESTE!";
+                    document.getElementById('over-fim').style.display = 'flex';
+                }, 1000);
+            } else if(entrada === 'manual') {
+                setTimeout(prepararTurnoManual, 2000);
+            }
+        }
+    </script>
+</body>
+</html>
